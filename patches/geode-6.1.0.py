@@ -70,14 +70,18 @@ edit("checkpoint/checkpoint.hpp", [
 ])
 
 edit("physics/collisions.cpp", [
+    ('#include "collisions.hpp"',
+     '#include "collisions.hpp"\n#include "../gd_compat.hpp"'),
     ("namespace phys {",
-     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_jumpPadRelated;"),
+     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::map<int, bool>> s_jumpPadRelated;"),
     ("player->m_jumpPadRelated.contains(forceID)", "s_jumpPadRelated[player].contains(forceID)"),
     ("player->m_jumpPadRelated.at(forceID)", "s_jumpPadRelated[player].at(forceID)"),
     ("player->m_jumpPadRelated.insert({forceID, true})", "s_jumpPadRelated[player].insert({forceID, true})"),
 ])
 
 edit("physics/player.cpp", [
+    ('#include "player.hpp"',
+     '#include "player.hpp"\n#include "../gd_compat.hpp"'),
     ("namespace phys {",
      "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_ringRelatedSet;"),
     ("player->m_ringRelatedSet.find(ring->m_uniqueID) != player->m_ringRelatedSet.end()",
