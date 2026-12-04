@@ -87,7 +87,7 @@ edit("bot/bot.cpp", [
      'std::filesystem::path presetPath(\n            (Mod::get()->getPersistentDir() / "presets" /\n             std::string(settings.lastLoadedPreset + ".json")).string());'),
 ])
 
-edit("label.cpp", [
+edit("label/label.cpp", [
     ('auto labelConfigPath = Mod::get()->getConfigDir() / "labels.json";',
      'std::filesystem::path labelConfigPath(\n        (Mod::get()->getConfigDir() / "labels.json").string());'),
 ])
