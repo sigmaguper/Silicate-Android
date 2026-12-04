@@ -52,13 +52,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p output
-          find source/build -maxdepth 1 -type f -name '*.geode' -print -exec cp {} output/ \\\;
+          cp source/build/*.geode output/
           test -n "$(find output -maxdepth 1 -type f -name '*.geode' -print -quit)"
 
       - name: Upload .geode package
         uses: actions/upload-artifact@v4
         with:
           name: silicate-android64-geode-6.1.0-gd-2.2091
-          path: source/build/*.geode
+          path: output/*.geode
           if-no-files-found: error
           retention-days: 14
