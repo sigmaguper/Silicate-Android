@@ -147,6 +147,13 @@ edit("bot/bot.cpp", [
      'std::filesystem::path presetPath(\n            (Mod::get()->getPersistentDir() / "presets" /\n             std::string(settings.lastLoadedPreset + ".json")).string());'),
 ])
 
+edit("hooks/PauseLayer.cpp", [
+    ("        CCSprite* sprite = CCSprite::create(\"silicate-button.png\"_spr);\n        sprite->setScale(0.35f);",
+     "        CCSprite* sprite = CCSprite::create(\"silicate-button.png\"_spr);\n        if (!sprite) return;\n        sprite->setScale(0.35f);"),
+    ("        CCNode* menu = this->getChildByID(\"right-button-menu\");\n        menu->addChild(btn);\n        menu->updateLayout();",
+     "        if (!btn) return;\n        CCNode* menu = this->getChildByID(\"right-button-menu\");\n        if (!menu) return;\n        menu->addChild(btn);\n        menu->updateLayout();"),
+])
+
 edit("label/label.cpp", [
     ('auto labelConfigPath = Mod::get()->getConfigDir() / "labels.json";',
      'std::filesystem::path labelConfigPath(\n        (Mod::get()->getConfigDir() / "labels.json").string());'),
