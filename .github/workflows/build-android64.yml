@@ -1,0 +1,53 @@
+name: Build Silicate Android ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-android64:
+    name: Android64 — Geode 6.1.0 / GD 2.2091
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+
+      - name: Checkout upstream Silicate source
+        uses: actions/checkout@v4
+        with:
+          repository: mosquared2055-star/silicate-android
+          ref: 9ff666f5480e9285018803e8e7b7593dca553882
+          path: source
+          submodules: recursive
+
+      - name: Set target metadata
+        shell: bash
+        run: |
+          jq '.geode = "6.1.0" | .gd.android = "2.2091"' source/mod.json > source/mod.json.tmp
+          mv source/mod.json.tmp source/mod.json
+          cat source/mod.json
+
+      - name: Build Android64 with official Geode action
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: ./source
+          sdk: given
+          target: Android64
+          android-min-sdk: 23
+          android-ndk-version: 29.0.14206865
+          build-config: Release
+          use-lto: true
+
+      - name: Upload .geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: silicate-android64-geode-6.1.0-gd-2.2091
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error
+          retention-days: 14
