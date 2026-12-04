@@ -48,6 +48,13 @@ jobs:
           build-config: Release
           use-lto: true
 
+      - name: Stage .geode package
+        shell: bash
+        run: |
+          mkdir -p output
+          find source/build -maxdepth 1 -type f -name '*.geode' -print -exec cp {} output/ \\\;
+          test -n "$(find output -maxdepth 1 -type f -name '*.geode' -print -quit)"
+
       - name: Upload .geode package
         uses: actions/upload-artifact@v4
         with:
