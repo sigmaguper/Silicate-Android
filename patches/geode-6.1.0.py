@@ -203,4 +203,20 @@ edit("hooks/PlayLayer.cpp", [
      'std::filesystem::path path(\n            (Mod::get()->getPersistentDir() / "replays" /\n             "replay.slc").string());'),
 ])
 
+
+# Silicate explicitly marks xDBot as incompatible upstream. Remove only that
+# metadata entry so Geode allows both mods to be installed together.
+import json
+metadata = root / "mod.json"
+if metadata.exists():
+    mod_data = json.loads(metadata.read_text(encoding="utf-8"))
+    incompatibilities = mod_data.get("incompatibilities", {})
+    incompatibilities.pop("zilko.xdbot", None)
+    if incompatibilities:
+        mod_data["incompatibilities"] = incompatibilities
+    else:
+        mod_data.pop("incompatibilities", None)
+    metadata.write_text(json.dumps(mod_data, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print("Removed xDBot incompatibility declaration.")
+
 print("Geode 6.1.0 compatibility patches applied.")
