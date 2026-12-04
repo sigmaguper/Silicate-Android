@@ -1,0 +1,2 @@
+
+Build target: Android64 (arm64-v8a). The upstream source revision is pinned in the workflow for reproducible CI.
