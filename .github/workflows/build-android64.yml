@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android64:
@@ -54,6 +54,15 @@ jobs:
           mkdir -p output
           cp source/build/*.geode output/
           test -n "$(find output -maxdepth 1 -type f -name '*.geode' -print -quit)"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Silicate Android 1.0.0
+          generate_release_notes: true
+          make_latest: true
+          files: output/*.geode
 
       - name: Upload .geode package
         uses: actions/upload-artifact@v4
