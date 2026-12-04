@@ -151,7 +151,9 @@ edit("hooks/PauseLayer.cpp", [
     ("        CCSprite* sprite = CCSprite::create(\"silicate-button.png\"_spr);\n        sprite->setScale(0.35f);",
      "        CCSprite* sprite = CCSprite::create(\"silicate-button.png\"_spr);\n        if (!sprite) return;\n        sprite->setScale(0.35f);"),
     ("        CCNode* menu = this->getChildByID(\"right-button-menu\");\n        menu->addChild(btn);\n        menu->updateLayout();",
-     "        if (!btn) return;\n        CCNode* menu = this->getChildByID(\"right-button-menu\");\n        if (!menu) return;\n        menu->addChild(btn);\n        menu->updateLayout();"),
+     "        if (!btn) return;\n        CCNode* menu = this->getChildByID(\"right-button-menu\");\n        if (!menu) {\n            auto winSize = CCDirector::sharedDirector()->getWinSize();\n            auto fallback = CCMenu::create();\n            if (!fallback) return;\n            fallback->setID(\"silicate-fallback-menu\");\n            fallback->setPosition({winSize.width - 28.f, winSize.height - 30.f});\n            this->addChild(fallback, 10);\n            menu = fallback;\n        }\n        menu->addChild(btn);\n        menu->updateLayout();"),
+    ("#ifdef GEODE_IS_WINDOWS\n    void onSilicateOpen(CCObject*) { Bot::get()->ui().toggle(); }\n#else\n    void onSilicateOpen(CCObject*) {}\n#endif",
+     "#ifdef GEODE_IS_WINDOWS\n    void onSilicateOpen(CCObject*) { Bot::get()->ui().toggle(); }\n#else\n    void onSilicateOpen(CCObject*) {\n        auto bot = Bot::get();\n        const bool enabled = bot->isEnabled();\n        createQuickPopup(\n            \"Silicate Android\",\n            enabled ? \"Silicate is enabled. Toggle it off?\" : \"Silicate is disabled. Enable it?\",\n            \"Cancel\", \"Toggle\",\n            [bot](FLAlertLayer*, bool confirmed) {\n                if (!confirmed) return;\n                bot->m_enabled->inner() = !bot->m_enabled->inner();\n                bot->m_enabled->notifyChange();\n            });\n    }\n#endif"),
 ])
 
 edit("label/label.cpp", [
