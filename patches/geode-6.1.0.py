@@ -123,6 +123,13 @@ edit("ui/hook.cpp", [
 ])
 
 edit("hooks/PlayLayer.cpp", [
+    ("        this->m_gameState.m_unkDouble3 = 0.0;\n", ""),
+    ("    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {",
+     "    bool init(GJGameLevel* level, bool dontCreateObjects) {"),
+    ("            return PlayLayer::init(level, useReplay, dontCreateObjects);",
+     "            return PlayLayer::init(level, dontCreateObjects);"),
+    ("        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) {",
+     "        if (!PlayLayer::init(level, dontCreateObjects)) {"),
     ('auto path = Mod::get()->getPersistentDir() / "replays" /\n                    (bot->ui().m_state.m_replayName + ".slc");',
      'std::filesystem::path path(\n            (Mod::get()->getPersistentDir() / "replays" /\n             (bot->ui().m_state.m_replayName + ".slc")).string());'),
     ('auto path = Mod::get()->getPersistentDir() / "replays" /\n                    ("replay.slc");',
