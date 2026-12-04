@@ -69,6 +69,23 @@ edit("checkpoint/checkpoint.hpp", [
      "std::unordered_map<int, int> m_persistentItemMap;"),
 ])
 
+edit("physics/collisions.cpp", [
+    ("namespace phys {",
+     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_jumpPadRelated;"),
+    ("player->m_jumpPadRelated.contains(forceID)", "s_jumpPadRelated[player].contains(forceID)"),
+    ("player->m_jumpPadRelated.at(forceID)", "s_jumpPadRelated[player].at(forceID)"),
+    ("player->m_jumpPadRelated.insert({forceID, true})", "s_jumpPadRelated[player].insert({forceID, true})"),
+])
+
+edit("physics/player.cpp", [
+    ("namespace phys {",
+     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_ringRelatedSet;"),
+    ("player->m_ringRelatedSet.find(ring->m_uniqueID) != player->m_ringRelatedSet.end()",
+     "s_ringRelatedSet[player].contains(ring->m_uniqueID)"),
+    ("player->m_ringRelatedSet.insert(ring->m_uniqueID)",
+     "s_ringRelatedSet[player].insert(ring->m_uniqueID)"),
+])
+
 edit("settings/settings.hpp", [
     ('std::filesystem::path settingsPath =\n        geode::Mod::get()->getConfigDir(true) / "settings.json";',
      'std::filesystem::path settingsPath(\n        (geode::Mod::get()->getConfigDir(true) / "settings.json").string());'),
