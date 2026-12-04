@@ -113,7 +113,7 @@ edit("ui/manager.cpp", [
      'std::filesystem::directory_iterator(\n             (Mod::get()->getPersistentDir() / "presets").string())'),
     ('std::filesystem::directory_iterator(\n             Mod::get()->getPersistentDir() / "scripts")',
      'std::filesystem::directory_iterator(\n             (Mod::get()->getPersistentDir() / "scripts").string())'),
-    ('auto path = Mod::get()->getPersistentDir() / "presets" /\n                                     (m_state.m_presetName + ".json");',
+    ('auto path = Mod::get()->getPersistentDir() / "presets" /\n                                    (m_state.m_presetName + ".json");',
      'std::filesystem::path path(\n                            (Mod::get()->getPersistentDir() / "presets" /\n                             (m_state.m_presetName + ".json")).string());'),
 ])
 
