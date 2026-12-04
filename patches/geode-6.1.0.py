@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Apply source-level compatibility fixes for Geode 6.1.0 / GD 2.2091."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1]).resolve()
+src = root / "src"
+
+def edit(rel, replacements):
+    path = src / rel
+    data = path.read_text(encoding="utf-8")
+    original = data
+    for old, new in replacements:
+        if old not in data:
+            raise SystemExit(f"Patch context not found in {rel}: {old[:100]!r}")
+        data = data.replace(old, new)
+    if data != original:
+        path.write_text(data, encoding="utf-8")
+        print(f"patched {rel}")
+
+compat = src / "gd_compat.hpp"
+compat.write_text("""#pragma once
+
+#include <map>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+// Legacy GD container names used by this source map to standard C++ types.
+namespace gd = std;
+""", encoding="utf-8")
+
+for rel in (
+    "checkpoint/checkpoint.hpp",
+    "physics/collisions.hpp",
+    "hooks/GameObject.cpp",
+    "hooks/GJBaseGameLayer.cpp",
+):
+    path = src / rel
+    data = path.read_text(encoding="utf-8")
+    marker = "#include <Geode/Geode.hpp>"
+    if marker in data and '#include "../gd_compat.hpp"' not in data:
+        data = data.replace(marker, marker + '\n#include "../gd_compat.hpp"', 1)
+    elif '#include "../gd_compat.hpp"' not in data:
+        data = '#include "../gd_compat.hpp"\n' + data
+    path.write_text(data, encoding="utf-8")
+    print(f"patched {rel} (gd compatibility include)")
+
+edit("checkpoint/checkpoint.hpp", [
+    ("gd::unordered_map<int, GJPointDouble> m_rotateObjectsRelated;",
+     "decltype(PlayerObject::m_rotateObjectsRelated) m_rotateObjectsRelated;"),
+    ("gd::unordered_map<int, GameObject*> m_maybeRotatedObjectsMap;",
+     "decltype(PlayerObject::m_potentialSlopeMap) m_maybeRotatedObjectsMap;"),
+    ("gd::unordered_set<int> m_ringRelatedSet;",
+     "decltype(PlayerObject::m_ringRelatedSet) m_ringRelatedSet;"),
+    ("gd::vector<cocos2d::CCObject*> m_touchingRings;",
+     "std::vector<cocos2d::CCObject*> m_touchingRings;"),
+    ("gd::unordered_set<int> m_touchedRings;",
+     "decltype(PlayerObject::m_touchedRings) m_touchedRings;"),
+    ("gd::vector<float> m_playerFollowFloats;",
+     "decltype(PlayerObject::m_playerFollowFloats) m_playerFollowFloats;"),
+    ("gd::map<int, bool> m_jumpPadRelated;",
+     "decltype(PlayerObject::m_jumpPadRelated) m_jumpPadRelated;"),
+    ("gd::map<int, bool> m_holdingButtons;",
+     "decltype(PlayerObject::m_holdingButtons) m_holdingButtons;"),
+    ("gd::unordered_map<int, int> m_persistentItemMap;",
+     "std::unordered_map<int, int> m_persistentItemMap;"),
+])
+
+edit("settings/settings.hpp", [
+    ('std::filesystem::path settingsPath =\n        geode::Mod::get()->getConfigDir(true) / "settings.json";',
+     'std::filesystem::path settingsPath(\n        (geode::Mod::get()->getConfigDir(true) / "settings.json").string());'),
+    ('std::filesystem::path keybindsPath =\n        geode::Mod::get()->getConfigDir(true) / "keybinds.json";',
+     'std::filesystem::path keybindsPath(\n        (geode::Mod::get()->getConfigDir(true) / "keybinds.json").string());'),
+])
+
+edit("bot/bot.cpp", [
+    ("fs::path dir = Mod::get()->getPersistentDir(true);",
+     "fs::path dir(Mod::get()->getPersistentDir(true).string());"),
+    ('std::filesystem::path settingsPath =\n        geode::Mod::get()->getConfigDir(true) / "settings.json";',
+     'std::filesystem::path settingsPath(\n        (geode::Mod::get()->getConfigDir(true) / "settings.json").string());'),
+    ('std::filesystem::path keybindsPath =\n        geode::Mod::get()->getConfigDir(true) / "keybinds.json";',
+     'std::filesystem::path keybindsPath(\n        (geode::Mod::get()->getConfigDir(true) / "keybinds.json").string());'),
+    ('auto presetPath = Mod::get()->getPersistentDir() / "presets" /\n                          std::string(settings.lastLoadedPreset + ".json");',
+     'std::filesystem::path presetPath(\n            (Mod::get()->getPersistentDir() / "presets" /\n             std::string(settings.lastLoadedPreset + ".json")).string());'),
+])
+
+edit("label.cpp", [
+    ('auto labelConfigPath = Mod::get()->getConfigDir() / "labels.json";',
+     'std::filesystem::path labelConfigPath(\n        (Mod::get()->getConfigDir() / "labels.json").string());'),
+])
+
+for rel in ("label/label.hpp", "label/label.cpp"):
+    path = src / rel
+    data = path.read_text(encoding="utf-8")
+    data = re.sub(r"\bLabel\b", "SilicateLabel", data)
+    path.write_text(data, encoding="utf-8")
+    print(f"renamed local Label type in {rel}")
+
+edit("replay/system.cpp", [
+    ('return Mod::get()->getPersistentDir(true) / "replays" /\n           (m_replayName + ".slc");',
+     'return std::filesystem::path(\n        (Mod::get()->getPersistentDir(true) / "replays" /\n         (m_replayName + ".slc")).string());'),
+    ('const std::filesystem::path path =\n        Mod::get()->getPersistentDir(true) / "backups" /\n        fmt::format("_backup_{:%Y%m%d_%H%M%S}_{}.slc", timestamp, name);',
+     'const std::filesystem::path path(\n        (Mod::get()->getPersistentDir(true) / "backups" /\n         fmt::format("_backup_{:%Y%m%d_%H%M%S}_{}.slc", timestamp, name)).string());'),
+])
+
+edit("ui/manager.cpp", [
+    ('std::filesystem::directory_iterator(\n             Mod::get()->getPersistentDir() / "replays")',
+     'std::filesystem::directory_iterator(\n             (Mod::get()->getPersistentDir() / "replays").string())'),
+    ('std::filesystem::directory_iterator(\n             Mod::get()->getPersistentDir() / "presets")',
+     'std::filesystem::directory_iterator(\n             (Mod::get()->getPersistentDir() / "presets").string())'),
+    ('std::filesystem::directory_iterator(\n             Mod::get()->getPersistentDir() / "scripts")',
+     'std::filesystem::directory_iterator(\n             (Mod::get()->getPersistentDir() / "scripts").string())'),
+    ('auto path = Mod::get()->getPersistentDir() / "presets" /\n                                     (m_state.m_presetName + ".json");',
+     'std::filesystem::path path(\n                            (Mod::get()->getPersistentDir() / "presets" /\n                             (m_state.m_presetName + ".json")).string());'),
+])
+
+edit("ui/hook.cpp", [
+    ('std::filesystem::path dest =\n                Mod::get()->getPersistentDir() / "replays" / path.filename();',
+     'std::filesystem::path dest(\n                (Mod::get()->getPersistentDir() / "replays" / path.filename()).string());'),
+])
+
+edit("hooks/PlayLayer.cpp", [
+    ('auto path = Mod::get()->getPersistentDir() / "replays" /\n                    (bot->ui().m_state.m_replayName + ".slc");',
+     'std::filesystem::path path(\n            (Mod::get()->getPersistentDir() / "replays" /\n             (bot->ui().m_state.m_replayName + ".slc")).string());'),
+    ('auto path = Mod::get()->getPersistentDir() / "replays" /\n                    ("replay.slc");',
+     'std::filesystem::path path(\n            (Mod::get()->getPersistentDir() / "replays" /\n             "replay.slc").string());'),
+])
+
+print("Geode 6.1.0 compatibility patches applied.")
