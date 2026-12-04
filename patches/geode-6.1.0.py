@@ -216,7 +216,7 @@ if metadata.exists():
         mod_data["incompatibilities"] = incompatibilities
     else:
         mod_data.pop("incompatibilities", None)
-    metadata.write_text(json.dumps(mod_data, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    metadata.write_text(json.dumps(mod_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Removed xDBot incompatibility declaration.")
 
 print("Geode 6.1.0 compatibility patches applied.")
