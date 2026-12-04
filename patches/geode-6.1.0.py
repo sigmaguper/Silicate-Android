@@ -22,6 +22,7 @@ def edit(rel, replacements):
 compat = src / "gd_compat.hpp"
 compat.write_text("""#pragma once
 
+#include <Geode/Geode.hpp>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -30,6 +31,18 @@ compat.write_text("""#pragma once
 
 // Legacy GD container names used by this source map to standard C++ types.
 namespace gd = std;
+
+namespace silicate::compat {
+inline std::unordered_set<int>& ringRelatedSet(PlayerObject* player) {
+    static std::unordered_map<PlayerObject*, std::unordered_set<int>> values;
+    return values[player];
+}
+
+inline std::map<int, bool>& jumpPadRelated(PlayerObject* player) {
+    static std::unordered_map<PlayerObject*, std::map<int, bool>> values;
+    return values[player];
+}
+} // namespace silicate::compat
 """, encoding="utf-8")
 
 for rel in (
@@ -72,22 +85,52 @@ edit("checkpoint/checkpoint.hpp", [
 edit("physics/collisions.cpp", [
     ('#include "collisions.hpp"',
      '#include "collisions.hpp"\n#include "../gd_compat.hpp"'),
-    ("namespace phys {",
-     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::map<int, bool>> s_jumpPadRelated;"),
-    ("player->m_jumpPadRelated.contains(forceID)", "s_jumpPadRelated[player].contains(forceID)"),
-    ("player->m_jumpPadRelated.at(forceID)", "s_jumpPadRelated[player].at(forceID)"),
-    ("player->m_jumpPadRelated.insert({forceID, true})", "s_jumpPadRelated[player].insert({forceID, true})"),
+    ("namespace phys {\nstatic std::unordered_map<PlayerObject*, std::map<int, bool>> s_jumpPadRelated;",
+     "namespace phys {"),
+    ("s_jumpPadRelated[player].contains(forceID)",
+     "silicate::compat::jumpPadRelated(player).contains(forceID)"),
+    ("s_jumpPadRelated[player].at(forceID)",
+     "silicate::compat::jumpPadRelated(player).at(forceID)"),
+    ("s_jumpPadRelated[player].insert({forceID, true})",
+     "silicate::compat::jumpPadRelated(player).insert({forceID, true})"),
 ])
 
 edit("physics/player.cpp", [
     ('#include "player.hpp"',
      '#include "player.hpp"\n#include "../gd_compat.hpp"'),
-    ("namespace phys {",
-     "namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_ringRelatedSet;"),
-    ("player->m_ringRelatedSet.find(ring->m_uniqueID) != player->m_ringRelatedSet.end()",
-     "s_ringRelatedSet[player].contains(ring->m_uniqueID)"),
-    ("player->m_ringRelatedSet.insert(ring->m_uniqueID)",
-     "s_ringRelatedSet[player].insert(ring->m_uniqueID)"),
+    ("namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_ringRelatedSet;",
+     "namespace phys {"),
+    ("s_ringRelatedSet[player].contains(ring->m_uniqueID)",
+     "silicate::compat::ringRelatedSet(player).contains(ring->m_uniqueID)"),
+    ("s_ringRelatedSet[player].insert(ring->m_uniqueID)",
+     "silicate::compat::ringRelatedSet(player).insert(ring->m_uniqueID)"),
+])
+
+edit("checkpoint/checkpoint.hpp", [
+    ("    unsigned char m_stateNoStickX;\n", ""),
+    ("    unsigned char m_stateNoStickY;\n", ""),
+    ("    unsigned char m_stateUnk2;\n", ""),
+])
+
+edit("checkpoint/checkpoint.cpp", [
+    ("    p->m_ringRelatedSet = m_ringRelatedSet;",
+     "    silicate::compat::ringRelatedSet(p) = m_ringRelatedSet;"),
+    ("    c.m_ringRelatedSet = p->m_ringRelatedSet;",
+     "    c.m_ringRelatedSet = silicate::compat::ringRelatedSet(p);"),
+    ("    p->m_jumpPadRelated = m_jumpPadRelated;",
+     "    silicate::compat::jumpPadRelated(p) = m_jumpPadRelated;"),
+    ("    c.m_jumpPadRelated = p->m_jumpPadRelated;",
+     "    c.m_jumpPadRelated = silicate::compat::jumpPadRelated(p);"),
+    ("    p->m_stateNoStickX = m_stateNoStickX;\n", ""),
+    ("    p->m_stateNoStickY = m_stateNoStickY;\n", ""),
+    ("    p->m_stateUnk2 = m_stateUnk2;\n", ""),
+    ("    c.m_stateNoStickX = p->m_stateNoStickX;\n", ""),
+    ("    c.m_stateNoStickY = p->m_stateNoStickY;\n", ""),
+    ("    c.m_stateUnk2 = p->m_stateUnk2;\n", ""),
+])
+
+edit("trajectory/trajectory.cpp", [
+    ("    pl->m_gameState.m_unkDouble3 += physicsDt / timeWarp;\n", ""),
 ])
 
 edit("settings/settings.hpp", [
