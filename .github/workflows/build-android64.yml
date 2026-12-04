@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - android-ui-port
 
 permissions:
   contents: write
@@ -56,6 +57,7 @@ jobs:
           test -n "$(find output -maxdepth 1 -type f -name '*.geode' -print -quit)"
 
       - name: Publish GitHub release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
