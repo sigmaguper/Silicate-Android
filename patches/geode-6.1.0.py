@@ -85,24 +85,20 @@ edit("checkpoint/checkpoint.hpp", [
 edit("physics/collisions.cpp", [
     ('#include "collisions.hpp"',
      '#include "collisions.hpp"\n#include "../gd_compat.hpp"'),
-    ("namespace phys {\nstatic std::unordered_map<PlayerObject*, std::map<int, bool>> s_jumpPadRelated;",
-     "namespace phys {"),
-    ("s_jumpPadRelated[player].contains(forceID)",
+    ("player->m_jumpPadRelated.contains(forceID)",
      "silicate::compat::jumpPadRelated(player).contains(forceID)"),
-    ("s_jumpPadRelated[player].at(forceID)",
+    ("player->m_jumpPadRelated.at(forceID)",
      "silicate::compat::jumpPadRelated(player).at(forceID)"),
-    ("s_jumpPadRelated[player].insert({forceID, true})",
+    ("player->m_jumpPadRelated.insert({forceID, true})",
      "silicate::compat::jumpPadRelated(player).insert({forceID, true})"),
 ])
 
 edit("physics/player.cpp", [
     ('#include "player.hpp"',
      '#include "player.hpp"\n#include "../gd_compat.hpp"'),
-    ("namespace phys {\nstatic std::unordered_map<PlayerObject*, std::unordered_set<int>> s_ringRelatedSet;",
-     "namespace phys {"),
-    ("s_ringRelatedSet[player].contains(ring->m_uniqueID)",
+    ("player->m_ringRelatedSet.find(ring->m_uniqueID) != player->m_ringRelatedSet.end()",
      "silicate::compat::ringRelatedSet(player).contains(ring->m_uniqueID)"),
-    ("s_ringRelatedSet[player].insert(ring->m_uniqueID)",
+    ("player->m_ringRelatedSet.insert(ring->m_uniqueID)",
      "silicate::compat::ringRelatedSet(player).insert(ring->m_uniqueID)"),
 ])
 
